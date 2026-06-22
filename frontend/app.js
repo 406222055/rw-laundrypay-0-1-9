@@ -5,6 +5,7 @@ const state = {
 };
 
 const statuses = ["", "待收件", "已收件", "洗涤中", "待配送", "已完成", "已取消"];
+const stepOptions = ["收到", "水洗", "烘干", "整烫", "质检"];
 const nextStatus = {
   待收件: ["已收件", "已取消"],
   已收件: ["洗涤中", "已取消"],
@@ -167,6 +168,20 @@ async function updateStatus(id, status) {
   }
 }
 
+async function addStep(id) {
+  const nameEl = document.querySelector(`[data-step-name="${id}"]`);
+  const remarkEl = document.querySelector(`[data-step-remark="${id}"]`);
+  try {
+    await api(`/api/orders/${id}/steps`, {
+      method: "POST",
+      body: JSON.stringify({ name: nameEl.value, remark: remarkEl.value }),
+    });
+    await loadOrders();
+  } catch (error) {
+    setMessage(error.message);
+  }
+}
+
 function renderOrders() {
   const today = new Date().toISOString().slice(0, 10);
   todayCount.textContent = state.orders.filter((order) => order.createdAt.slice(0, 10) === today).length;
@@ -182,6 +197,37 @@ function renderOrders() {
       const actions = (nextStatus[order.status] || [])
         .map((status) => `<button class="status-btn ${status === "已取消" ? "cancel" : ""}" data-id="${order.id}" data-status="${status}" type="button">${status}</button>`)
         .join("");
+
+      const steps = order.processSteps || [];
+      let stepsHtml = "";
+      if (steps.length === 0) {
+        stepsHtml = `<div class="steps-empty">暂无工序记录</div>`;
+      } else {
+        stepsHtml = `<div class="steps-timeline">${steps
+          .map(
+            (step) => `<div class="step-item">
+              <div class="step-dot"></div>
+              <div class="step-info">
+                <div class="step-name">${step.name}<span class="step-time">${timeText(step.completedAt)}</span></div>
+                ${step.remark ? `<div class="step-remark">${step.remark}</div>` : ""}
+              </div>
+            </div>`
+          )
+          .join("")}</div>`;
+      }
+
+      let addStepHtml = "";
+      if (order.status === "洗涤中") {
+        addStepHtml = `
+          <div class="step-form">
+            <select data-step-name="${order.id}" aria-label="选择工序">
+              ${stepOptions.map((s) => `<option value="${s}">${s}</option>`).join("")}
+            </select>
+            <input data-step-remark="${order.id}" type="text" maxlength="100" placeholder="备注（选填）" aria-label="工序备注" />
+            <button class="step-add-btn" data-id="${order.id}" type="button">添加工序</button>
+          </div>`;
+      }
+
       return `
         <article class="order-card">
           <div class="order-head">
@@ -196,6 +242,11 @@ function renderOrders() {
             <div>${items}</div>
             <div>距离 ${order.distanceKm} 公里 · ${order.paymentMethod}${order.rush ? " · 加急" : ""}</div>
           </div>
+          <div class="steps-section">
+            <div class="steps-title">工序进度</div>
+            ${stepsHtml}
+            ${addStepHtml}
+          </div>
           <div class="order-foot">
             <div class="actions">${actions || "<span class='order-id'>无可执行状态</span>"}</div>
             <div class="money">¥${money(order.pricing.totalAmount)}</div>
@@ -207,6 +258,9 @@ function renderOrders() {
 
   ordersBox.querySelectorAll(".status-btn").forEach((button) => {
     button.addEventListener("click", () => updateStatus(button.dataset.id, button.dataset.status));
+  });
+  ordersBox.querySelectorAll(".step-add-btn").forEach((button) => {
+    button.addEventListener("click", () => addStep(button.dataset.id));
   });
 }
 

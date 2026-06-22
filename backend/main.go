@@ -81,6 +81,12 @@ type StatusLog struct {
 	CreatedAt string `json:"createdAt"`
 }
 
+type ProcessStep struct {
+	Name        string `json:"name"`
+	CompletedAt string `json:"completedAt"`
+	Remark      string `json:"remark"`
+}
+
 type Order struct {
 	ID            string         `json:"id"`
 	CustomerName  string         `json:"customerName"`
@@ -93,8 +99,14 @@ type Order struct {
 	Items         []OrderItem    `json:"items"`
 	Pricing       PriceBreakdown `json:"pricing"`
 	StatusLogs    []StatusLog    `json:"statusLogs"`
+	ProcessSteps  []ProcessStep  `json:"processSteps"`
 	CreatedAt     string         `json:"createdAt"`
 	UpdatedAt     string         `json:"updatedAt"`
+}
+
+type AddStepRequest struct {
+	Name   string `json:"name"`
+	Remark string `json:"remark"`
 }
 
 type Store struct {
@@ -104,7 +116,8 @@ type Store struct {
 }
 
 var (
-	rules = PriceRule{
+	validStepNames = []string{"收到", "水洗", "烘干", "整烫", "质检"}
+	rules          = PriceRule{
 		Items: []ServiceItem{
 			{Code: "shirt", Name: "衬衫水洗熨烫", UnitPrice: 18, Unit: "件"},
 			{Code: "suit", Name: "西装干洗", UnitPrice: 58, Unit: "套"},
@@ -181,29 +194,55 @@ func (s *Store) handleOrders(w http.ResponseWriter, r *http.Request) {
 func (s *Store) handleOrderByID(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/orders/")
 	parts := strings.Split(strings.Trim(path, "/"), "/")
-	if len(parts) != 2 || parts[1] != "status" {
+	if len(parts) != 2 {
 		writeError(w, http.StatusNotFound, "接口不存在")
 		return
 	}
-	if r.Method != http.MethodPatch {
-		writeError(w, http.StatusMethodNotAllowed, "仅支持 PATCH")
-		return
-	}
-	var req UpdateStatusRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "请求体不是有效 JSON")
-		return
-	}
-	order, err := s.updateStatus(parts[0], req)
-	if err != nil {
-		code := http.StatusBadRequest
-		if errors.Is(err, os.ErrNotExist) {
-			code = http.StatusNotFound
+	id, sub := parts[0], parts[1]
+	switch sub {
+	case "status":
+		if r.Method != http.MethodPatch {
+			writeError(w, http.StatusMethodNotAllowed, "仅支持 PATCH")
+			return
 		}
-		writeError(w, code, err.Error())
-		return
+		var req UpdateStatusRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, "请求体不是有效 JSON")
+			return
+		}
+		order, err := s.updateStatus(id, req)
+		if err != nil {
+			code := http.StatusBadRequest
+			if errors.Is(err, os.ErrNotExist) {
+				code = http.StatusNotFound
+			}
+			writeError(w, code, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, order)
+	case "steps":
+		if r.Method != http.MethodPost {
+			writeError(w, http.StatusMethodNotAllowed, "仅支持 POST")
+			return
+		}
+		var req AddStepRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, "请求体不是有效 JSON")
+			return
+		}
+		order, err := s.addStep(id, req)
+		if err != nil {
+			code := http.StatusBadRequest
+			if errors.Is(err, os.ErrNotExist) {
+				code = http.StatusNotFound
+			}
+			writeError(w, code, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, order)
+	default:
+		writeError(w, http.StatusNotFound, "接口不存在")
 	}
-	writeJSON(w, http.StatusOK, order)
 }
 
 func (s *Store) create(req CreateOrderRequest) (Order, error) {
@@ -275,6 +314,9 @@ func (s *Store) updateStatus(id string, req UpdateStatusRequest) (Order, error) 
 		if !canMoveTo(s.orders[i].Status, next) {
 			return Order{}, fmt.Errorf("订单状态不能从%s更新为%s", s.orders[i].Status, next)
 		}
+		if next == "待配送" && len(s.orders[i].ProcessSteps) == 0 {
+			return Order{}, errors.New("请至少添加一条工序记录后再推进到待配送")
+		}
 		now := time.Now().Format(time.RFC3339)
 		s.orders[i].Status = next
 		s.orders[i].UpdatedAt = now
@@ -283,6 +325,40 @@ func (s *Store) updateStatus(id string, req UpdateStatusRequest) (Order, error) 
 			Note:      strings.TrimSpace(req.Note),
 			CreatedAt: now,
 		})
+		if err := s.saveLocked(); err != nil {
+			return Order{}, err
+		}
+		return s.orders[i], nil
+	}
+	return Order{}, os.ErrNotExist
+}
+
+func (s *Store) addStep(id string, req AddStepRequest) (Order, error) {
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		return Order{}, errors.New("请选择工序名称")
+	}
+	if !isValidStepName(name) {
+		return Order{}, fmt.Errorf("工序名称无效，可选值：%s", strings.Join(validStepNames, "、"))
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for i := range s.orders {
+		if s.orders[i].ID != id {
+			continue
+		}
+		if s.orders[i].Status != "洗涤中" {
+			return Order{}, errors.New("只有洗涤中状态的订单可以追加工序")
+		}
+		now := time.Now().Format(time.RFC3339)
+		s.orders[i].ProcessSteps = append(s.orders[i].ProcessSteps, ProcessStep{
+			Name:        name,
+			CompletedAt: now,
+			Remark:      strings.TrimSpace(req.Remark),
+		})
+		s.orders[i].UpdatedAt = now
 		if err := s.saveLocked(); err != nil {
 			return Order{}, err
 		}
@@ -413,6 +489,15 @@ func itemRule(code string) (ServiceItem, bool) {
 func canMoveTo(current, next string) bool {
 	for _, allowed := range statusFlow[current] {
 		if allowed == next {
+			return true
+		}
+	}
+	return false
+}
+
+func isValidStepName(name string) bool {
+	for _, n := range validStepNames {
+		if n == name {
 			return true
 		}
 	}

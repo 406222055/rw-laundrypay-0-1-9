@@ -1,1 +1,232 @@
-[]
+[
+  {
+    "id": "LD000001",
+    "customerName": "????",
+    "phone": "13800000001",
+    "address": "????123?",
+    "distanceKm": 5,
+    "rush": false,
+    "paymentMethod": "??",
+    "status": "洗涤中",
+    "items": [
+      {
+        "code": "shirt",
+        "quantity": 2
+      }
+    ],
+    "pricing": {
+      "lines": [
+        {
+          "code": "shirt",
+          "name": "衬衫水洗熨烫",
+          "quantity": 2,
+          "unit": "件",
+          "unitPrice": 18,
+          "amount": 36
+        }
+      ],
+      "subtotal": 36,
+      "pickupFee": 17,
+      "rushFee": 0,
+      "totalAmount": 53
+    },
+    "statusLogs": [
+      {
+        "status": "待收件",
+        "note": "订单已创建",
+        "createdAt": "2026-06-22T15:28:21+08:00"
+      },
+      {
+        "status": "已收件",
+        "note": "前台更新为已收件",
+        "createdAt": "2026-06-22T15:28:51+08:00"
+      },
+      {
+        "status": "洗涤中",
+        "note": "前台更新为洗涤中",
+        "createdAt": "2026-06-22T15:29:06+08:00"
+      }
+    ],
+    "processSteps": null,
+    "createdAt": "2026-06-22T15:28:21+08:00",
+    "updatedAt": "2026-06-22T15:29:06+08:00"
+  },
+  {
+    "id": "LD000002",
+    "customerName": "测试客户",
+    "phone": "13800000001",
+    "address": "测试地址123号",
+    "distanceKm": 5,
+    "rush": false,
+    "paymentMethod": "月结",
+    "status": "洗涤中",
+    "items": [
+      {
+        "code": "shirt",
+        "quantity": 2
+      }
+    ],
+    "pricing": {
+      "lines": [
+        {
+          "code": "shirt",
+          "name": "衬衫水洗熨烫",
+          "quantity": 2,
+          "unit": "件",
+          "unitPrice": 18,
+          "amount": 36
+        }
+      ],
+      "subtotal": 36,
+      "pickupFee": 17,
+      "rushFee": 0,
+      "totalAmount": 53
+    },
+    "statusLogs": [
+      {
+        "status": "待收件",
+        "note": "订单已创建",
+        "createdAt": "2026-06-22T15:31:29+08:00"
+      },
+      {
+        "status": "已收件",
+        "note": "前台更新为已收件",
+        "createdAt": "2026-06-22T15:31:43+08:00"
+      },
+      {
+        "status": "洗涤中",
+        "note": "前台更新为洗涤中",
+        "createdAt": "2026-06-22T15:31:55+08:00"
+      }
+    ],
+    "processSteps": [
+      {
+        "name": "收到",
+        "completedAt": "2026-06-22T15:32:35+08:00",
+        "remark": "衣物已收到"
+      }
+    ],
+    "createdAt": "2026-06-22T15:31:29+08:00",
+    "updatedAt": "2026-06-22T15:32:35+08:00"
+  },
+  {
+    "id": "LD000003",
+    "customerName": "测试客户",
+    "phone": "13800000001",
+    "address": "测试地址123号",
+    "distanceKm": 5,
+    "rush": false,
+    "paymentMethod": "月结",
+    "status": "待配送",
+    "items": [
+      {
+        "code": "shirt",
+        "quantity": 2
+      }
+    ],
+    "pricing": {
+      "lines": [
+        {
+          "code": "shirt",
+          "name": "衬衫水洗熨烫",
+          "quantity": 2,
+          "unit": "件",
+          "unitPrice": 18,
+          "amount": 36
+        }
+      ],
+      "subtotal": 36,
+      "pickupFee": 17,
+      "rushFee": 0,
+      "totalAmount": 53
+    },
+    "statusLogs": [
+      {
+        "status": "待收件",
+        "note": "订单已创建",
+        "createdAt": "2026-06-22T15:41:52+08:00"
+      },
+      {
+        "status": "已收件",
+        "note": "test",
+        "createdAt": "2026-06-22T15:41:52+08:00"
+      },
+      {
+        "status": "洗涤中",
+        "note": "test",
+        "createdAt": "2026-06-22T15:41:52+08:00"
+      },
+      {
+        "status": "待配送",
+        "note": "test",
+        "createdAt": "2026-06-22T15:41:52+08:00"
+      }
+    ],
+    "processSteps": [
+      {
+        "name": "收到",
+        "completedAt": "2026-06-22T15:41:52+08:00",
+        "remark": "衣物已收到"
+      },
+      {
+        "name": "水洗",
+        "completedAt": "2026-06-22T15:41:52+08:00",
+        "remark": "水洗完成"
+      }
+    ],
+    "createdAt": "2026-06-22T15:41:52+08:00",
+    "updatedAt": "2026-06-22T15:41:52+08:00"
+  },
+  {
+    "id": "LD000004",
+    "customerName": "验证客户",
+    "phone": "13800000002",
+    "address": "验证地址123号",
+    "distanceKm": 5,
+    "rush": false,
+    "paymentMethod": "月结",
+    "status": "洗涤中",
+    "items": [
+      {
+        "code": "shirt",
+        "quantity": 1
+      }
+    ],
+    "pricing": {
+      "lines": [
+        {
+          "code": "shirt",
+          "name": "衬衫水洗熨烫",
+          "quantity": 1,
+          "unit": "件",
+          "unitPrice": 18,
+          "amount": 18
+        }
+      ],
+      "subtotal": 18,
+      "pickupFee": 17,
+      "rushFee": 0,
+      "totalAmount": 35
+    },
+    "statusLogs": [
+      {
+        "status": "待收件",
+        "note": "订单已创建",
+        "createdAt": "2026-06-22T15:42:09+08:00"
+      },
+      {
+        "status": "已收件",
+        "note": "",
+        "createdAt": "2026-06-22T15:42:09+08:00"
+      },
+      {
+        "status": "洗涤中",
+        "note": "",
+        "createdAt": "2026-06-22T15:42:09+08:00"
+      }
+    ],
+    "processSteps": null,
+    "createdAt": "2026-06-22T15:42:09+08:00",
+    "updatedAt": "2026-06-22T15:42:09+08:00"
+  }
+]
